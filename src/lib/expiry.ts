@@ -1,19 +1,13 @@
+import { daysBetween } from "./date.ts";
+
 export type ExpiryStatus = "expired" | "soon" | "normal";
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-function todayStart(): number {
-  const now = new Date();
-  return new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+export function daysUntilExpiry(expiryDate: string, from: Date = new Date()): number {
+  return daysBetween(expiryDate, from);
 }
 
-export function daysUntilExpiry(expiryDate: string): number {
-  const target = new Date(expiryDate).getTime();
-  return Math.ceil((target - todayStart()) / DAY_MS);
-}
-
-export function getExpiryStatus(expiryDate: string): ExpiryStatus {
-  const days = daysUntilExpiry(expiryDate);
+export function getExpiryStatus(expiryDate: string, from: Date = new Date()): ExpiryStatus {
+  const days = daysUntilExpiry(expiryDate, from);
   if (days < 0) return "expired";
   if (days <= 30) return "soon";
   return "normal";
@@ -31,8 +25,8 @@ export const EXPIRY_STYLE: Record<ExpiryStatus, string> = {
   normal: "bg-emerald-100 text-emerald-700 border-emerald-200",
 };
 
-export function formatExpiryDetail(expiryDate: string): string {
-  const days = daysUntilExpiry(expiryDate);
+export function formatExpiryDetail(expiryDate: string, from: Date = new Date()): string {
+  const days = daysUntilExpiry(expiryDate, from);
   if (days < 0) return `${Math.abs(days)} 天前`;
   if (days === 0) return "今天到期";
   return `剩余 ${days} 天`;

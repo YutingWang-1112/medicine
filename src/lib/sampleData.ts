@@ -1,9 +1,10 @@
 import { db, newId, NO_MEMBER, type FamilyMember, type MedicalVisit, type Medication } from "@/lib/db";
+import { localDateString } from "@/lib/date";
 
 function daysFromNow(days: number): string {
   const d = new Date();
   d.setDate(d.getDate() + days);
-  return d.toISOString().slice(0, 10);
+  return localDateString(d);
 }
 
 export async function seedSampleData(): Promise<void> {
@@ -13,6 +14,7 @@ export async function seedSampleData(): Promise<void> {
     id: newId(),
     name: "我",
     relation: "本人",
+    archived: false,
     allergies: "青霉素过敏",
     chronicConditions: "",
     createdAt: now,
@@ -22,6 +24,7 @@ export async function seedSampleData(): Promise<void> {
     id: newId(),
     name: "宝宝",
     relation: "孩子",
+    archived: false,
     birthDate: daysFromNow(-900),
     allergies: "",
     chronicConditions: "",

@@ -10,7 +10,7 @@ export default function AddMemberPage() {
   async function handleSubmit(values: MemberFormValues) {
     const now = Date.now();
     const id = newId();
-    await db.familyMembers.add({ id, ...values, createdAt: now, updatedAt: now });
+    await db.familyMembers.add({ id, ...values, archived: false, createdAt: now, updatedAt: now });
     router.push(`/members/${id}`);
   }
 

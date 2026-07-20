@@ -57,6 +57,9 @@ export default function MedicationForm({
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
+  const availableMembers = (members ?? []).filter(
+    (member) => !member.archived || member.id === values.memberId,
+  );
 
   function set<K extends keyof MedicationFormValues>(key: K, val: MedicationFormValues[K]) {
     setValues((v) => ({ ...v, [key]: val }));
@@ -157,7 +160,7 @@ export default function MedicationForm({
           className="input"
         >
           <option value={NO_MEMBER}>全家共用</option>
-          {(members ?? []).map((m) => (
+          {availableMembers.map((m) => (
             <option key={m.id} value={m.id}>
               {m.name}({m.relation})
             </option>

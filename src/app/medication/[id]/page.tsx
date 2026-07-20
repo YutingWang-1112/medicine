@@ -49,8 +49,10 @@ export default function MedicationDetailPage() {
   }
 
   async function handleArchive() {
-    await db.medications.update(id, { archived: true, updatedAt: Date.now() });
-    router.push("/");
+    const archived = !medication!.archived;
+    if (archived && !confirm(`确定将「${medication!.name}」标记为已用完 / 丢弃吗?归档后将停止服药提醒。`)) return;
+    await db.medications.update(id, { archived, updatedAt: Date.now() });
+    if (!archived) router.push("/");
   }
 
   if (editing) {
@@ -87,6 +89,12 @@ export default function MedicationDetailPage() {
         </div>
       </div>
 
+      {medication.archived && (
+        <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          这个药品已归档，不会出现在药箱和服药提醒中。需要时可以恢复。
+        </div>
+      )}
+
       <dl className="mt-6 flex flex-col divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white">
         <Row label="谁在用" value={memberName ?? "全家共用"} />
         <Row label="存放位置" value={medication.location} />
@@ -117,7 +125,7 @@ export default function MedicationDetailPage() {
           onClick={handleArchive}
           className="rounded-xl border border-slate-200 py-3 font-medium text-slate-600"
         >
-          标记为已用完 / 丢弃
+          {medication.archived ? "恢复到药箱" : "标记为已用完 / 丢弃"}
         </button>
         <button
           onClick={handleDelete}

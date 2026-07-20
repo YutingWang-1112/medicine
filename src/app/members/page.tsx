@@ -6,6 +6,8 @@ import { db } from "@/lib/db";
 
 export default function MembersPage() {
   const members = useLiveQuery(() => db.familyMembers.toArray(), []);
+  const activeMembers = (members ?? []).filter((member) => !member.archived);
+  const archivedMembers = (members ?? []).filter((member) => member.archived);
 
   return (
     <div className="px-4 pt-6 pb-4">
@@ -16,7 +18,7 @@ export default function MembersPage() {
         </Link>
       </div>
 
-      {members && members.length === 0 && (
+      {members && activeMembers.length === 0 && (
         <div className="mt-10 flex flex-col items-center gap-3 text-center">
           <span className="text-4xl">👨‍👩‍👧</span>
           <p className="text-slate-500">还没有添加家庭成员</p>
@@ -27,7 +29,7 @@ export default function MembersPage() {
       )}
 
       <div className="mt-4 flex flex-col gap-2.5">
-        {(members ?? []).map((m) => (
+        {activeMembers.map((m) => (
           <Link
             key={m.id}
             href={`/members/${m.id}`}
@@ -49,6 +51,26 @@ export default function MembersPage() {
           </Link>
         ))}
       </div>
+
+      {archivedMembers.length > 0 && (
+        <details className="mt-6 rounded-2xl border border-slate-200 bg-white p-4">
+          <summary className="cursor-pointer text-sm font-medium text-slate-500">
+            已移除成员 · {archivedMembers.length}
+          </summary>
+          <div className="mt-3 flex flex-col gap-2">
+            {archivedMembers.map((member) => (
+              <Link
+                key={member.id}
+                href={`/members/${member.id}`}
+                className="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2 text-sm"
+              >
+                <span className="text-slate-700">{member.name}</span>
+                <span className="text-teal-600">查看 / 恢复</span>
+              </Link>
+            ))}
+          </div>
+        </details>
+      )}
     </div>
   );
 }
