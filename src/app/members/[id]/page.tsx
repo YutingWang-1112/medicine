@@ -5,12 +5,14 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "@/lib/db";
+import { archiveFamilyMember, restoreFamilyMember } from "@/lib/members";
+import { parseLocalDate } from "@/lib/date";
 import MemberForm, { type MemberFormValues } from "@/components/MemberForm";
 import MedicationCard from "@/components/MedicationCard";
 
 function calcAge(birthDate?: string): string | undefined {
   if (!birthDate) return undefined;
-  const birth = new Date(birthDate);
+  const birth = parseLocalDate(birthDate);
   const now = new Date();
   let years = now.getFullYear() - birth.getFullYear();
   const beforeBirthdayThisYear =
@@ -65,9 +67,13 @@ export default function MemberDetailPage() {
   }
 
   async function handleDelete() {
-    if (!confirm(`确定要删除「${member!.name}」吗?名下的药品会变为"全家共用",看病记录会保留。`)) return;
-    await db.familyMembers.delete(id);
+    if (!confirm(`确定要移除「${member!.name}」吗?名下的药品会变为“全家共用”,看病记录会保留,之后仍可恢复成员。`)) return;
+    await archiveFamilyMember(id);
     router.push("/members");
+  }
+
+  async function handleRestore() {
+    await restoreFamilyMember(id);
   }
 
   if (editing) {
@@ -116,6 +122,12 @@ export default function MemberDetailPage() {
       )}
       {member.notes && <p className="mt-3 text-sm text-slate-500">{member.notes}</p>}
 
+      {member.archived && (
+        <p className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-500">
+          这位成员已从当前家庭成员列表移除,历史看病记录仍保留。
+        </p>
+      )}
+
       <div className="mt-4 flex gap-2">
         <button
           onClick={() => setEditing(true)}
@@ -123,12 +135,21 @@ export default function MemberDetailPage() {
         >
           编辑资料
         </button>
-        <button
-          onClick={handleDelete}
-          className="flex-1 rounded-xl border border-red-200 py-2.5 text-sm font-medium text-red-600"
-        >
-          删除成员
-        </button>
+        {member.archived ? (
+          <button
+            onClick={handleRestore}
+            className="flex-1 rounded-xl border border-teal-200 py-2.5 text-sm font-medium text-teal-700"
+          >
+            恢复成员
+          </button>
+        ) : (
+          <button
+            onClick={handleDelete}
+            className="flex-1 rounded-xl border border-red-200 py-2.5 text-sm font-medium text-red-600"
+          >
+            移除成员
+          </button>
+        )}
       </div>
 
       <section className="mt-6">

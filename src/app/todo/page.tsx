@@ -1,16 +1,17 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db, NO_MEMBER } from "@/lib/db";
 import { getExpiryStatus } from "@/lib/expiry";
 import { localDateString, daysBetween } from "@/lib/date";
-import { buildTodayDoseItems, clearDoseStatus, setDoseStatus } from "@/lib/reminders";
+import { buildTodayDoseItems, clearDoseStatus, getDoseProgress, setDoseStatus } from "@/lib/reminders";
 import MedicationCard from "@/components/MedicationCard";
 
 export default function TodoPage() {
   const today = localDateString();
+  const [busySlots, setBusySlots] = useState<Set<string>>(() => new Set());
 
   const medications = useLiveQuery(
     () => db.medications.filter((m) => !m.archived).toArray(),
@@ -30,6 +31,27 @@ export default function TodoPage() {
     () => buildTodayDoseItems(medications ?? [], todayLogs ?? []),
     [medications, todayLogs],
   );
+  const doseProgress = useMemo(() => getDoseProgress(doseItems), [doseItems]);
+
+  async function updateDose(
+    medicationId: string,
+    time: string,
+    status?: "taken" | "skipped",
+  ) {
+    const slot = `${medicationId}-${time}`;
+    if (busySlots.has(slot)) return;
+    setBusySlots((current) => new Set(current).add(slot));
+    try {
+      if (status) await setDoseStatus(medicationId, today, time, status);
+      else await clearDoseStatus(medicationId, today, time);
+    } finally {
+      setBusySlots((current) => {
+        const next = new Set(current);
+        next.delete(slot);
+        return next;
+      });
+    }
+  }
 
   const followUps = useMemo(() => {
     return (visits ?? [])
@@ -62,13 +84,28 @@ export default function TodoPage() {
 
       {doseItems.length > 0 && (
         <section className="mt-5">
-          <h2 className="mb-2 text-sm font-medium text-sky-700">今日服药 · {today}</h2>
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <h2 className="text-sm font-medium text-sky-700">今日服药 · {today}</h2>
+            <span className="text-xs text-slate-500">
+              已完成 {doseProgress.taken + doseProgress.skipped}/{doseProgress.total}
+            </span>
+          </div>
+          <div className="mb-3 h-2 overflow-hidden rounded-full bg-slate-200" aria-label={`今日服药完成 ${doseProgress.taken + doseProgress.skipped}/${doseProgress.total}`}>
+            <div
+              className="h-full rounded-full bg-teal-500 transition-all"
+              style={{ width: `${((doseProgress.taken + doseProgress.skipped) / doseProgress.total) * 100}%` }}
+            />
+          </div>
           <div className="flex flex-col gap-2">
             {doseItems.map((item) => (
               <div
                 key={`${item.medication.id}-${item.time}`}
                 className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3"
               >
+                {(() => {
+                  const slot = `${item.medication.id}-${item.time}`;
+                  const busy = busySlots.has(slot);
+                  return <>
                 <span className="w-14 shrink-0 text-center font-mono text-sm text-slate-600">
                   {item.time}
                 </span>
@@ -83,17 +120,15 @@ export default function TodoPage() {
                 {item.status === "pending" && (
                   <div className="flex shrink-0 gap-1.5">
                     <button
-                      onClick={() =>
-                        setDoseStatus(item.medication.id, today, item.time, "taken", item.logId)
-                      }
+                      onClick={() => updateDose(item.medication.id, item.time, "taken")}
+                      disabled={busy}
                       className="rounded-lg bg-teal-600 px-3 py-1.5 text-xs font-medium text-white"
                     >
                       已吃
                     </button>
                     <button
-                      onClick={() =>
-                        setDoseStatus(item.medication.id, today, item.time, "skipped", item.logId)
-                      }
+                      onClick={() => updateDose(item.medication.id, item.time, "skipped")}
+                      disabled={busy}
                       className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-500"
                     >
                       跳过
@@ -102,7 +137,8 @@ export default function TodoPage() {
                 )}
                 {item.status !== "pending" && (
                   <button
-                    onClick={() => item.logId && clearDoseStatus(item.logId)}
+                    onClick={() => updateDose(item.medication.id, item.time)}
+                    disabled={busy}
                     className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium ${
                       item.status === "taken"
                         ? "bg-emerald-100 text-emerald-700"
@@ -112,6 +148,8 @@ export default function TodoPage() {
                     {item.status === "taken" ? "✓ 已吃" : "已跳过"}
                   </button>
                 )}
+                  </>;
+                })()}
               </div>
             ))}
           </div>

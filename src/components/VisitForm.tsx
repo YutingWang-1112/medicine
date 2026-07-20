@@ -56,6 +56,9 @@ export default function VisitForm({
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
+  const availableMembers = (members ?? []).filter(
+    (member) => !member.archived || member.id === values.memberId,
+  );
 
   function set<K extends keyof VisitFormValues>(key: K, val: VisitFormValues[K]) {
     setValues((v) => ({ ...v, [key]: val }));
@@ -113,13 +116,13 @@ export default function VisitForm({
           <option value="" disabled>
             选择家庭成员
           </option>
-          {(members ?? []).map((m) => (
+          {availableMembers.map((m) => (
             <option key={m.id} value={m.id}>
               {m.name}({m.relation})
             </option>
           ))}
         </select>
-        {(members ?? []).length === 0 && (
+        {availableMembers.length === 0 && (
           <p className="text-xs text-amber-600">还没有家庭成员,请先去&ldquo;成员&rdquo;页添加一位</p>
         )}
       </Field>

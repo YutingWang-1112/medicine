@@ -31,6 +31,7 @@ export interface FamilyMember {
   allergies?: string;
   chronicConditions?: string;
   notes?: string;
+  archived?: boolean;
   createdAt: number;
   updatedAt: number;
 }
